@@ -1,0 +1,50 @@
+################################################################################
+Constructing Gene Regulatory Networks using large volumes of Arabidopsis
+thaliana RNA-seq data from the publically available repository ARCHS4 Zoo.
+################################################################################
+
+Each script begins with a brief description of what each does, processes in each
+script are placed in functions and are later called. Each script asks for user-
+defined variables to be added at the start of each script.
+
+When running this pipeline for the first time, scripts should be run in the 
+order: extract_data.R -> count_normalisation.R -> bnlearn.R.
+
+Scripts are located in the src/ dir, data should be stored in the /data dir.
+
+extract_data.R takes a hierarchical 5 formatted file (from ARCHS4) and extracts 
+expression data along with tissue information and gene IDs. The user can then
+supply a list of tissue types to be extracted from the dataset or simply * to 
+take all tissues. Extracted data is then checked against the original dataset
+to check that data has not been accidentally mutated in the process of data
+manipulation. A .parquet file is generated as output containing the extracted
+matrix, ready for normalisation. 
+
+count_normalisation.R takes the extract_data.R-generated .parquet file as input
+and applies the DESeq2 count normalisation method to each RNA-seq lib so as 
+experiments are comparable to one another. It is highly recommended that the
+user generates the normalised version of the dataset in .parquet format as the
+resulting dataframe can take a significant amount of time to generate. Writing 
+this .parquet file is a built-in feature of the normalise() funciton. The user
+can submit a .csv including a column of gene ids and a column of  gene names to 
+be extracted from the normalised counts dataframe that are subssequently used to 
+construct the gene regulatory network in bnleanr.R. The resulting output is 
+another .parquet file that contains only normalised count data for the user-
+specified genes.
+
+bnlearn.R takes the final .parquet file from count_normalisation.R and uses it 
+to generate a discretised version of the countinuous count data. This new 
+dataframe is run through either the bnlearn hill climbing algorithm or the tabu
+search algorithm to generate network plots. The resulting archs are saved in a 
+.csv file which can be visualised by importing the .csv intp to cytoskape 
+software.
+
+Important note, for count_normalisation.R and bnlearn.R, if prior scripts have 
+been run in the same R session, the current script will use existing matrices as
+default. If the user wishes to run the script on a different .parquet whislt in 
+the same session, it is important for the user to remove the existing objects 
+from the environment first.
+
+STM_AS1.csv is an example of the user-defined .csv contianing gene IDs and gene
+names for Arabidopsis thaliana, to be supplied for count_normalisation.R and 
+bnlearn.R
